@@ -4,6 +4,7 @@ const matter = require('gray-matter')
 const mimeTypes = require('render-media/lib/mime.json')
 
 const gh = require('./helpers/github')
+const renderWithFrontmatter = require('./helpers/render-with-frontmatter')
 const {ADD, REPLACE, UPLOAD, EDIT, DIRECTORY} = require('./constants').modes
 const base64 = require('./helpers/base64')
 const log = require('./log')
@@ -152,6 +153,17 @@ var state = {
       let data = state.current.data.get()
       if (!data) return {}
       if (state.current.frontmatter.get()) {
+        // gray-matter does not parse Hugo's TOML ('+++') frontmatter
+        // blocks, so keep such a block out of the edited content --
+        // the markdown serializer would escape its delimiters and
+        // mangle its contents -- and preserve it verbatim in
+        // rawFrontmatter to be re-attached on save. It is not shown
+        // in the structured metadata editor.
+        let toml = renderWithFrontmatter.extractTomlFrontmatter(data)
+        if (toml) {
+          return {metadata: {}, content: toml.content, rawFrontmatter: toml.rawFrontmatter}
+        }
+
         try {
           let {data: metadata, content} = matter(data)
           return {metadata, content}
