@@ -348,8 +348,13 @@ const EditMarkdown = observer(function EditMarkdown () {
     return h('div')
   }
 
+  let rawFrontmatter = state.current.stored.get().rawFrontmatter
+
   return h('#EditMarkdown.content', [
-    h(Json, {
+    // a preserved TOML frontmatter block is not parsed into
+    // structured metadata; show it as-is instead of the JSON editor
+    rawFrontmatter && h('pre', rawFrontmatter),
+    !rawFrontmatter && h(Json, {
       value: state.current.shown.metadata.get(),
       onChange: metadata => {
         state.current.edited.set('metadata', metadata)
@@ -375,8 +380,11 @@ const EditCode = observer(function EditCode () {
 
   let value = state.current.shown.content.get()
 
+  let rawFrontmatter = state.current.stored.get().rawFrontmatter
+
   return h('#EditCode.content', [
-    state.current.frontmatter.get() && h(Json, {
+    rawFrontmatter && h('pre', rawFrontmatter),
+    state.current.frontmatter.get() && !rawFrontmatter && h(Json, {
       value: state.current.shown.metadata.get(),
       onChange: metadata => {
         state.current.edited.set('metadata', metadata)
@@ -499,7 +507,8 @@ const Save = observer(function Save () {
                 renderWithFrontmatter(
                   state.current.shown.content.get(),
                   state.current.shown.metadata.get(),
-                  state.slug.get()
+                  state.slug.get(),
+                  state.current.stored.get().rawFrontmatter
                 )
               )
               : base64.encode(state.current.shown.content.get())
